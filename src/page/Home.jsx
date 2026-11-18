@@ -52,6 +52,9 @@ function Home() {
 
     handleDestinations,
     originInputRef,
+    handleKeyDown,
+    dateInputRef,
+    destinationInputRef,
   } = useSearch();
 
   return (
@@ -60,7 +63,7 @@ function Home() {
         <div className=" flex flex-col items-center justify-center h-96 w-full gap-10">
           <div className="flex">
             <h1 className="text-4xl text-text-on-dark">
-              Find your next journey
+              Найди свое следующее путешествие!
             </h1>
           </div>
 
@@ -72,9 +75,18 @@ function Home() {
               ref={originInputRef}
               value={queryFrom}
               isFocused={fromFocused}
-              label="Where from"
+              label="Откуда"
               isOpen={openFrom}
               suggestions={filterOne}
+              onKeyDown={(e) =>
+                handleKeyDown(
+                  e,
+                  destinationInputRef,
+                  openFrom,
+                  filterOne,
+                  selectFrom,
+                )
+              }
               onChange={(e) => {
                 setQueryFrom(e.target.value);
                 setOpenFrom(true);
@@ -107,11 +119,15 @@ function Home() {
 
             {/* Билеты в другую сторону */}
             <SearchForm
+              ref={destinationInputRef}
               value={queryTo}
               isFocused={toFocused}
-              label="Where to"
+              label="Куда"
               isOpen={openTo}
               suggestions={filterTwo}
+              onKeyDown={(e) =>
+                handleKeyDown(e, null, openTo, filterTwo, selectTo)
+              }
               onChange={(e) => {
                 setQueryTo(e.target.value);
                 setOpenTo(true);
@@ -142,7 +158,6 @@ function Home() {
                 <DatePicker
                   onChange={(date) => {
                     handleStartChange(date);
-                    clearError("date");
                   }}
                   selected={startDay}
                   selectsStart
@@ -150,7 +165,7 @@ function Home() {
                   endDate={endDay}
                   minDate={new Date()}
                   locale={ru}
-                  placeholderText="Outbound"
+                  placeholderText="Когда"
                   dateFormat="yyyy-MM-dd"
                   monthsShown={2}
                   className="border-2 border-outline rounded-lg h-14 w-40 pl-8 pr-4 placeholder-text-secondary"
@@ -175,7 +190,7 @@ function Home() {
                   endDate={endDay}
                   minDate={startDay || new Date()}
                   locale={ru}
-                  placeholderText="Return"
+                  placeholderText="Возвращение"
                   dateFormat="yyyy-MM-dd"
                   monthsShown={2}
                   className="border-2 border-outline rounded-lg h-14 w-40 pl-8 pr-4 placeholder-text-secondary"
@@ -194,10 +209,10 @@ function Home() {
                   className="flex flex-col justify-center items-start gap-0.5 h-14 w-full px-4 rounded-lg  bg-surface-container border-2 border-outline focus:outline-none focus:border-black focus:ring-0.5 focus:ring-black"
                 >
                   <span className="block text-text-secondary truncate">
-                    Passengers and class
+                    Пассажиры и класс
                   </span>
                   <span className="block text-black truncate">
-                    {totalPassenger} Passenger{totalPassenger > 1 ? "s" : ""},{" "}
+                    {totalPassenger} Пассажир {totalPassenger > 1 ? "s" : ""},{" "}
                     {passengerSelection.serviceClass}
                   </span>
                 </button>
@@ -210,7 +225,7 @@ function Home() {
                   ref={dialogRef}
                   className="absolute left-27.5 -translate-x-1/2 z-50 border-2 border-outline placeholder-text-secondary rounded-lg max-h-70 w-69 overflow-y-auto mt-16.5 px-4 "
                 >
-                  <p className="text-xl mt-2 mb-2">Service class</p>
+                  <p className="text-xl mt-2 mb-2">Класс обслуживания</p>
                   <select
                     className="border-2 rounded-lg border-outline h-9 w-28 mb-5"
                     value={passengerSelection.serviceClass}
@@ -221,19 +236,19 @@ function Home() {
                       }))
                     }
                   >
-                    <option value="economy">economy</option>
-                    <option value="premium economy">premium economy</option>
-                    <option value="business">business</option>
-                    <option value="first">first</option>
+                    <option value="economy">эконом класс</option>
+                    <option value="premium economy">премиум-эконом</option>
+                    <option value="business">бизнес класс</option>
+                    <option value="first">первый класс</option>
                   </select>
                   <hr className="border-t border-outline  mb-2 -mt-2" />
                   <div className="flex flex-col gap-4">
-                    <p className="text-xl">Passengers</p>
+                    <p className="text-xl">Пассажиры</p>
                     <div className="flex justify-between items-center gap-2">
                       <div className="flex flex-col">
-                        <p className="text-text-primary">Adults</p>
+                        <p className="text-text-primary">Взрослые</p>
                         <p className="text-text-secondary text-sm">
-                          (from 12 years)
+                          (от 12 лет)
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -260,9 +275,9 @@ function Home() {
                     {/* Children */}
                     <div className="flex justify-between items-center gap-2">
                       <div className="flex flex-col">
-                        <p className="text-text-primary">Children</p>
+                        <p className="text-text-primary">Дети</p>
                         <p className="text-text-secondary text-sm">
-                          (from 0 to 12 years)
+                          (от 0 до 12 лет)
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -289,9 +304,9 @@ function Home() {
                     {/* Infants */}
                     <div className="flex justify-between items-center gap-2 ">
                       <div className="flex flex-col">
-                        <p className="text-text-primary">Infants</p>
+                        <p className="text-text-primary">Младенцы</p>
                         <p className="text-text-secondary text-sm">
-                          (up to 2 years)
+                          (до 2 лет)
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -324,7 +339,7 @@ function Home() {
                     hidden group-hover:block whitespace-nowrap z-50
                     bg-black/70 text-white text-xs rounded px-2 py-1"
                             >
-                              There are no more babies than adults.
+                              Младенцев не больше, чем взрослых.
                               <div
                                 className="absolute top-full left-48.5 -translate-x-1/2 
                       border-4 border-transparent border-t-black/70"

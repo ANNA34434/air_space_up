@@ -37,6 +37,7 @@ export const SearchForm = ({
   label,
   isFocused,
   ref,
+  onKeyDown,
 }) => {
   const isFloating = isFocused || (value && value.length > 0);
   return (
@@ -50,6 +51,7 @@ export const SearchForm = ({
         onBlur={onBlur}
         onFocus={onFocus}
         onChange={onChange}
+        onKeyDown={onKeyDown}
         ref={ref}
       />
       {label && (

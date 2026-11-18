@@ -15,7 +15,8 @@ export const useSearch = () => {
   const [startDay, setStartDay] = useState(null);
   const [endDay, setEndDay] = useState(null);
   const [passengerSelection, setPassengerSelection] = useState({
-    serviceClass: "economy",
+    // serviceClass: "economy",
+    serviceClass: "эконом",
     adults: 1,
     children: 0,
     infants: 0,
@@ -28,6 +29,8 @@ export const useSearch = () => {
   const [selectedFromId, setSelectedFromId] = useState(null);
   const [selectedToId, setSelectedToId] = useState(null);
   const originInputRef = useRef(null);
+  const destinationInputRef = useRef(null);
+  const dateInputRef = useRef(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -67,16 +70,42 @@ export const useSearch = () => {
     setQueryFrom(city.name);
     setSelectedFromId(city.code);
     setOpenFrom(false);
+
+    setTimeout(() => {
+      destinationInputRef.current?.focus();
+    }, 300);
   };
 
   const selectTo = (city) => {
     setQueryTo(city.name);
     setSelectedToId(city.code);
     setOpenTo(false);
+
+    setTimeout(() => {
+      dateInputRef.current?.focus();
+    }, 300);
   };
 
-  const handleDestinations = (destinations) => {
-    setQueryTo(destinations);
+  const inputDirection = () => {
+    if (!queryFrom) {
+      originInputRef.current?.focus();
+      return;
+    }
+    if (!queryTo) {
+      destinationInputRef.current?.focus();
+    }
+  };
+
+  const handleDestinations = (cityName) => {
+    setQueryTo(cityName);
+
+    // Ищем город в массиве по названию и сохраняем его IATA-код
+    const found = cities.find(
+      (c) => c.name?.toLowerCase() === cityName?.toLowerCase(),
+    );
+    if (found) {
+      setSelectedToId(found.code);
+    }
 
     window.scrollTo({
       top: 0,
@@ -84,10 +113,20 @@ export const useSearch = () => {
     });
 
     setTimeout(() => {
-      if (!queryFrom) {
-        originInputRef.current?.focus();
-      }
+      inputDirection();
     }, 300);
+  };
+
+  const handleKeyDown = (e, nextRef, isOpen, suggestions, onSelect) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (isOpen && suggestions?.length > 0) {
+        onSelect(suggestions[0]);
+        nextRef?.current?.focus();
+      } else {
+        nextRef?.current?.focus();
+      }
+    }
   };
 
   const handleSwap = () => {
@@ -160,25 +199,46 @@ export const useSearch = () => {
   const searchTicket = async (e) => {
     e.preventDefault();
 
-    const formattedStart = startDay ? format(startDay, "yyyy-MM") : "";
+    // 1. Автоподставляем ID, если пользователь ввел текст, но не кликнул по списку
+    let finalFromId = selectedFromId;
+    let finalToId = selectedToId;
+
+    if (!finalFromId && filterOne.length > 0) {
+      finalFromId = filterOne[0].code;
+    }
+
+    if (!finalToId && filterTwo.length > 0) {
+      finalToId = filterTwo[0].code;
+    }
+
+    // 2. Если ID все еще нет (например, инпут пустой или город не найден) — сбрасываем запрос
+    if (!finalFromId || !finalToId) {
+      alert(
+        "Пожалуйста, выберите корректные города вылета и назначения из списка!",
+      );
+      return;
+    }
+
+    const formattedStart = startDay ? format(startDay, "yyyy-MM-dd") : "";
 
     try {
+      // 3. Отправляем гарантированно корректные finalFromId и finalToId
       const response = await fetch(
-        `http://localhost:5000/api/search-tickets?origin=${selectedFromId}&destination=${selectedToId}&depart_date=${formattedStart}`,
+        `http://localhost:5000/api/search-tickets?origin=${finalFromId}&destination=${finalToId}&depart_date=${formattedStart}`,
       );
 
       const result = await response.json();
+      console.log(result);
 
       if (!response.ok || !result.success) {
         console.error("Ошибка от API:", result);
         return;
       }
 
-      const destinationData = result.data[selectedToId] || {};
-      const offers = Object.values(destinationData);
+      const offers = result.data || [];
+      console.log("Найденные билеты:", offers);
 
       navigate("/result", { state: { offers } });
-      console.log("Найденные билеты:", offers);
     } catch (error) {
       console.error("Ошибка соединения с сервером:", error);
     }
@@ -220,8 +280,11 @@ export const useSearch = () => {
     handleStartChange,
     handleEndChange,
     searchTicket,
-
     handleDestinations,
     originInputRef,
+
+    handleKeyDown,
+    dateInputRef,
+    destinationInputRef,
   };
 };

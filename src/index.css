@@ -1,9 +1,13 @@
 @import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @theme {
   /* Основные цвета */
   --color-primary: #003366;
   --color-on-primary: #ffffff;
+  --color-on: #f2f2f2;
 
   /* Поверхности и фоны */
   --color-surface: #f7f9fb; /* основной фон страницы */
@@ -37,4 +41,7 @@
 }
 .custom-datepicker-popper {
   z-index: 9999 !important;
+}
+body {
+  font-family: "Твой Шрифт", sans-serif;
 }

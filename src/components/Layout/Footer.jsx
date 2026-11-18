@@ -9,30 +9,30 @@ function Footer() {
         <div className="h-48 w-96 mt-3">
           <h1 className="text-white mb-4 font-bold">AirSpaceUP</h1>
           <p className="text-white text-justify text-sm">
-            Your reliable assistant in the world of travel. Convenient booking
-            and 24/7 support. Explore the world with confidence.
+            Ваш надежный помощник в мире путешествий. Удобное бронирование и
+            поддержка в режиме 24/7. Уверенно исследуйте мир.
           </p>
         </div>
         <div className="h-48 w-40 flex flex-col mt-3">
-          <h3 className="text-white mb-4">Company</h3>
+          <h3 className="text-white mb-4">Компания</h3>
           <Link className="text-white text-sm mb-1" to="#">
-            About AirSpaceUP
+            О AirSpaceUP
           </Link>
           <Link className="text-white text-sm" to="#">
-            Services
+            Услуги
           </Link>
         </div>
         <div className="flex flex-col mt-3">
-          <h3 className="text-white mb-4 ">Support</h3>
+          <h3 className="text-white mb-4 ">Поддержка</h3>
           <Link className="text-white text-sm mb-1" to="#">
-            Customer Support
+            Служба поддержки
           </Link>
           <Link className="text-white text-sm" to="#">
-            Terms of Use
+            Условия использования
           </Link>
         </div>
         <div className="flex flex-col mt-3">
-          <h3 className="text-white mb-4">We are in social networks</h3>
+          <h3 className="text-white mb-4">Мы находимся в социальных сетях</h3>
           <div className="flex items-center">
             {" "}
             <img className="h-9 w-9 object-contain" src={maxIcon} alt="max" />
@@ -41,7 +41,7 @@ function Footer() {
         </div>
         <div className="flex mr-2 mt-35 ">
           <span className="text-surface-dim mr-5">
-            &copy; 2026 AirSpaceUp. All rights reserved.
+            &copy; 2026 AirSpaceUp. Все права защищены.
           </span>
         </div>
       </div>

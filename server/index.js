@@ -12,14 +12,13 @@ app.use(express.json());
 app.get("/api/search-tickets", async (req, res) => {
   try {
     const { origin, destination, depart_date } = req.query;
-
     const token = process.env.VITE_TRAVELPAYOUTS_TOKEN;
 
     if (!token) {
       return res.status(500).json({ error: "Токен не найден в .env" });
     }
 
-    const url = `https://api.travelpayouts.com/v1/prices/cheap?origin=${origin}&destination=${destination}&depart_date=${depart_date || ""}&token=${token}`;
+    const url = `https://api.travelpayouts.com/aviasales/v3/prices_for_dates?origin=${origin}&destination=${destination}&departure_at=${depart_date}&unique=false&sorting=price&token=${token}`;
 
     const response = await fetch(url);
     const data = await response.json();
