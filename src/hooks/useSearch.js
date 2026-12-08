@@ -237,12 +237,26 @@ export const useSearch = () => {
 
       const offers = result.data || [];
       console.log("Найденные билеты:", offers);
+      fetch("http://localhost:5000/api/search-history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: 1,
+          exitCode: finalFromId,
+          destinationCode: finalToId,
+        }),
+      })
+        .then((res) => res.json())
+        .then((result) => console.log("Ответ сервера на POST:", result))
+        .catch((err) => console.error("Ошибка POST-запроса:", err));
 
       navigate("/result", { state: { offers } });
     } catch (error) {
       console.error("Ошибка соединения с сервером:", error);
     }
   };
+
+
   return {
     openFrom,
     setOpenFrom,
@@ -286,5 +300,6 @@ export const useSearch = () => {
     handleKeyDown,
     dateInputRef,
     destinationInputRef,
+
   };
 };
