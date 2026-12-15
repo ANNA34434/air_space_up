@@ -8,8 +8,44 @@ export const useAuth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleRegister = () => {
-    const nameParts = infPas.split(" ");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    try {
+      const response = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: loginEmail,
+          password: loginPassword,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMsg(data.error || "Неверный email или пароль");
+        return;
+      }
+
+      sessionStorage.setItem(
+        "user",
+        JSON.stringify(data.user || { email: loginEmail, role: data.role })
+      );
+      setIsAuth(true);
+      navigate("/");
+    } catch (error) {
+      setErrorMsg("Ошибка сети при входе");
+    }
+  };
+
+  const handleRegister = async () => {
+    const nameParts = infPas.trim().split(/\s+/);
     const userData = {
       lastName: nameParts[0] || "",
       firstName: nameParts[1] || "",
@@ -17,7 +53,25 @@ export const useAuth = () => {
       email: email,
       password: password,
     };
-    console.log(userData);
+    try {
+      const response = await fetch("http://localhost:5000/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+      });
+
+      const rawText = await response.text();
+      console.log("Статус ответа:", response.status);
+
+      try {
+        const data = JSON.parse(rawText);
+        console.log("Ответ /api/users:", data);
+      } catch {
+        console.log("Сервер вернул не JSON:", rawText);
+      }
+    } catch (error) {
+      console.error("Ошибка сети при отправке данных пользователя:", error);
+    }
   };
 
   const LoginBtn = (e) => {
@@ -34,5 +88,12 @@ export const useAuth = () => {
     setInfPass,
     setEmail,
     setPassword,
+
+    loginEmail,
+    setLoginEmail,
+    loginPassword,
+    setLoginPassword,
+    errorMsg,
+    handleLogin
   };
 };

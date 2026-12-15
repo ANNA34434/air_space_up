@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useContext } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { AuthContext } from "../context/AuthContext";
 import airline from "../assets/airline.png";
 import airline2 from "../assets/airline2.png";
+
 
 // Форматирование времени (например, "2026-10-12T11:00:00Z" -> "11:00")
 const formatTime = (isoString) => {
@@ -36,6 +38,7 @@ const getTransfersText = (transfers) => {
 const Results = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuth, setIsAuth } = useContext(AuthContext);
 
   // Данные, пришедшие со страницы поиска
   const offers = location.state?.offers || [];
@@ -76,9 +79,17 @@ const Results = () => {
   };
 
   // Выбор билета
-// Выбор билета
+  // Выбор билета
   const handleSelectTicket = async (offer) => {
+    const savedUser = JSON.parse(sessionStorage.getItem("user") || "null");
+
+    if (!isAuth && !savedUser?.id) {
+      navigate("/login");
+      return;
+    }
+
     const payload = {
+      userId: savedUser?.id,
       airline: offer.airline,
       flight_number: offer.flight_number,
       origin: offer.origin || origin,
@@ -95,8 +106,16 @@ const Results = () => {
       const response = await fetch("http://localhost:5000/api/chosen-routes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(payload),
       });
+
+      if (response.status === 401) {
+        sessionStorage.removeItem("user");
+        setIsAuth(false);
+        navigate("/login");
+        return;
+      }
 
       const rawText = await response.text();
       console.log("Статус ответа:", response.status);
@@ -238,8 +257,8 @@ const Results = () => {
               offer.arrival_at ||
               (offer.departure_at && offer.duration
                 ? new Date(
-                    new Date(offer.departure_at).getTime() + offer.duration * 60000
-                  ).toISOString()
+                  new Date(offer.departure_at).getTime() + offer.duration * 60000
+                ).toISOString()
                 : null);
 
             return (
@@ -308,9 +327,8 @@ const Results = () => {
                       </div>
 
                       <p
-                        className={`text-xs font-medium mt-1 ${
-                          isDirect ? "text-primary-after" : "text-error"
-                        }`}
+                        className={`text-xs font-medium mt-1 ${isDirect ? "text-primary-after" : "text-error"
+                          }`}
                       >
                         {getTransfersText(transfersCount)}
                         {!isDirect && offer.transfer_airport
