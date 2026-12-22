@@ -1,0 +1,8 @@
+PGHOST=localhost
+PGPORT=5432
+PGDATABASE=aero_search_db
+PGUSER=aero_backup
+PGPASSFILE="$HOME/.pgpass"
+# Выделенный каталог на сервере с доступом только для владельца.
+BACKUP_HOST=
+BACKUP_DIR=

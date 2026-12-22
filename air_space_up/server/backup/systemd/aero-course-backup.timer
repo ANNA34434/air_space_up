@@ -1,0 +1,10 @@
+[Unit]
+Description=Ежедневное резервное копирование учебной БД
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+Unit=aero-course-backup.service
+
+[Install]
+WantedBy=timers.target

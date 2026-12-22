@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+  CLIENT
+}
+
+// Пользователи
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  lastName     String?
+  firstName    String?
+  patronymic   String?
+  role         Role     @default(CLIENT)
+  isBlocked    Boolean  @default(false)
+  sessionVersion Int @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  searchHistory SearchHistory[]
+  chosenRoutes  ChosenRoute[]
+}
+
+// История поиска
+model SearchHistory {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  exitCode        String
+  destinationCode String
+  searchDate      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Избранный маршрут
+model ChosenRoute {
+  id              Int    @id @default(autoincrement())
+  userId          Int
+  airportId       Int?
+  exitCode        String
+  destinationCode String
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  airport Airport? @relation(fields: [airportId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, airportId, exitCode, destinationCode])
+}
+
+// Рейс
+model Flight {
+  id              Int      @id @default(autoincrement())
+  flightNum       String
+  exitCode        String
+  destinationCode String
+  airlineCode     String
+  departureDate   DateTime
+  arrivalDate     DateTime
+
+  airportId Int?
+  airlineId Int?
+
+  airport      Airport?      @relation(fields: [airportId], references: [id], onDelete: SetNull)
+  airline      Airline?      @relation(fields: [airlineId], references: [id], onDelete: SetNull)
+  searchPrices SearchPrice[]
+
+  @@unique([flightNum, exitCode, destinationCode, airlineCode, departureDate])
+}
+
+// История цен
+model SearchPrice {
+  id              Int      @id @default(autoincrement())
+  flightId        Int?
+  airlineCode     String
+  exitCode        String
+  destinationCode String
+  price           Int
+  departureDate   DateTime @default(now())
+
+  flight Flight? @relation(fields: [flightId], references: [id], onDelete: SetNull)
+
+  @@unique([flightId, price])
+}
+
+model Airport {
+  id          Int    @id @default(autoincrement())
+  cityName    String
+  countryName String
+  airportCode String @unique
+  document Unsupported("tsvector") @default(dbgenerated())
+
+  flights      Flight[]
+  chosenRoutes ChosenRoute[]
+
+  @@index([document], type: Gin, map: "airport_document_gin")
+}
+
+model Airline {
+  id          Int    @id @default(autoincrement())
+  airlineName String
+  airlineCode String @unique
+
+  flights Flight[]
+}
