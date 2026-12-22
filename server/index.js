@@ -72,15 +72,25 @@ app.post("/api/users", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    const user = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        lastName: lastName || null,
-        firstName: firstName || null,
-        patronymic: patronymic || null,
-      },
-    });
+    // const user = await prisma.user.create({
+    //   data: {
+    //     email,
+    //     passwordHash,
+    //     lastName: lastName || null,
+    //     firstName: firstName || null,
+    //     patronymic: patronymic || null,
+    //   },
+    // });
+
+    // ЗАГЛУШКА
+    const user = {
+      id: Date.now(),
+      email,
+      lastName: lastName || null,
+      firstName: firstName || null,
+      patronymic: patronymic || null,
+      role: "CLIENT",
+    };
 
     return res.status(201).json({
       message: "Пользователь успешно создан",
@@ -111,9 +121,22 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(400).json({ error: "Введите email и пароль" });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-    });
+    // const user = await prisma.user.findUnique({
+    //   where: { email },
+    // });
+
+    // ЗАГЛУШКА
+    const mockPasswordHash = await bcrypt.hash(password, 10);
+    const user = {
+      id: 1,
+      email,
+      passwordHash: mockPasswordHash,
+      lastName: "Тест",
+      firstName: "Пользователь",
+      patronymic: null,
+      role: "CLIENT", // на Windows можно временно поменять на "ADMIN" или "EMPLOYEE" для проверки ролей
+      isBlocked: false,
+    };
 
     if (!user) {
       return res.status(401).json({ error: "Неверный email или пароль" });
@@ -156,22 +179,6 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
-const authenticate = (req, res, next) => {
-  const token = req.cookies?.token;
-
-  if (!token) {
-    return res.status(401).json({ error: "Необходима авторизация" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded; // { userId, role }
-    next();
-  } catch {
-    return res.status(401).json({ error: "Сессия истекла или токен недействителен" });
-  }
-};
-
 // Выход из системы (очистка cookie)
 app.post("/api/auth/logout", (req, res) => {
   res.clearCookie("token", {
@@ -194,25 +201,29 @@ app.post("/api/auth/change-password", authenticate, async (req, res) => {
       return res.status(400).json({ error: "Новый пароль должен быть не короче 6 символов" });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.userId },
-    });
+    // const user = await prisma.user.findUnique({
+    //   where: { id: req.user.userId },
+    // });
 
-    if (!user) {
-      return res.status(404).json({ error: "Пользователь не найден" });
-    }
+    // if (!user) {
+    //   return res.status(404).json({ error: "Пользователь не найден" });
+    // }
 
-    const isOldPasswordValid = await bcrypt.compare(oldPassword, user.passwordHash);
-    if (!isOldPasswordValid) {
-      return res.status(401).json({ error: "Неверный текущий пароль" });
-    }
+    // const isOldPasswordValid = await bcrypt.compare(oldPassword, user.passwordHash);
+    // if (!isOldPasswordValid) {
+    //   return res.status(401).json({ error: "Неверный текущий пароль" });
+    // }
 
+    // const newPasswordHash = await bcrypt.hash(newPassword, 10);
+
+    // await prisma.user.update({
+    //   where: { id: user.id },
+    //   data: { passwordHash: newPasswordHash },
+    // });
+
+    // ЗАГЛУШКА
     const newPasswordHash = await bcrypt.hash(newPassword, 10);
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash: newPasswordHash },
-    });
+    console.log("Заглушка смены пароля для userId:", req.user.userId, "новый хеш:", newPasswordHash);
 
     return res.json({ message: "Пароль успешно изменён" });
   } catch (err) {
@@ -344,7 +355,141 @@ app.post("/api/chosen-routes", (req, res) => {
   });
 });
 
+// Проверка авторизации по cookie
+const authenticate = async (req, res, next) => {
+  const token = req.cookies?.token;
 
+  if (!token) {
+    return res.status(401).json({ error: "Необходима авторизация" });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+
+    // const dbUser = await prisma.user.findUnique({
+    //   where: { id: decoded.userId },
+    //   select: { id: true, role: true, isBlocked: true },
+    // });
+    // if (!dbUser) {
+    //   return res.status(401).json({ error: "Пользователь не найден" });
+    // }
+    // if (dbUser.isBlocked) {
+    //   return res.status(403).json({ error: "Учётная запись заблокирована" });
+    // }
+    // req.user = { userId: dbUser.id, role: dbUser.role };
+
+    next();
+  } catch {
+    return res.status(401).json({ error: "Сессия истекла или токен недействителен" });
+  }
+};
+
+// Проверка роли пользователя
+const authorizeRoles = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Необходима авторизация" });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: "Недостаточно прав для этого действия" });
+    }
+
+    next();
+  };
+};
+
+// Роль администратора: блокировка / разблокировка пользователя
+app.patch("/api/users/:id/block", authenticate, authorizeRoles("ADMIN"), async (req, res) => {
+  try {
+    const targetUserId = Number(req.params.id);
+    const { isBlocked } = req.body || {};
+
+    if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+      return res.status(400).json({ error: "Некорректный ID пользователя" });
+    }
+
+    if (typeof isBlocked !== "boolean") {
+      return res.status(400).json({ error: "Поле isBlocked должно быть true или false" });
+    }
+
+    // Не даём админу случайно заблокировать самого себя
+    if (req.user.userId === targetUserId && isBlocked) {
+      return res.status(400).json({ error: "Нельзя заблокировать собственный аккаунт" });
+    }
+    // const updatedUser = await prisma.user.update({
+    //   where: { id: targetUserId },
+    //   data: { isBlocked },
+    //   select: { id: true, email: true, role: true, isBlocked: true },
+    // });
+    // return res.json({
+    //   message: isBlocked ? "Пользователь заблокирован" : "Пользователь разблокирован",
+    //   user: updatedUser,
+    // });
+
+    console.log("ADMIN блокировка пользователя:", { targetUserId, isBlocked });
+    return res.json({
+      message: isBlocked
+        ? "Заглушка: пользователь заблокирован"
+        : "Заглушка: пользователь разблокирован",
+      user: { id: targetUserId, isBlocked },
+    });
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "Пользователь не найден" });
+    }
+    console.error("Ошибка PATCH /api/users/:id/block:", err);
+    return res.status(500).json({ error: "Ошибка сервера при изменении статуса блокировки" });
+  }
+});
+
+// Роль сотрудника: изменение данных аэропорта (cityName, countryName, airportCode)
+app.patch("/api/airports/:id", authenticate, authorizeRoles("EMPLOYEE"), async (req, res) => {
+  try {
+    const airportId = Number(req.params.id);
+    const { cityName, countryName, airportCode } = req.body || {};
+
+    if (!Number.isInteger(airportId) || airportId <= 0) {
+      return res.status(400).json({ error: "Некорректный ID аэропорта" });
+    }
+
+    const dataToUpdate = {};
+    if (typeof cityName === "string" && cityName.trim()) {
+      dataToUpdate.cityName = cityName.trim();
+    }
+    if (typeof countryName === "string" && countryName.trim()) {
+      dataToUpdate.countryName = countryName.trim();
+    }
+    if (typeof airportCode === "string" && airportCode.trim()) {
+      dataToUpdate.airportCode = airportCode.trim().toUpperCase();
+    }
+
+    if (Object.keys(dataToUpdate).length === 0) {
+      return res.status(400).json({ error: "Передай хотя бы одно поле для обновления" });
+    }
+    // const updatedAirport = await prisma.airport.update({
+    //   where: { id: airportId },
+    //   data: dataToUpdate,
+    // });
+    // return res.json({
+    //   message: "Данные аэропорта обновлены",
+    //   airport: updatedAirport,
+    // });
+
+    console.log("EMPLOYEE обновление аэропорта:", { airportId, dataToUpdate });
+    return res.json({
+      message: "Заглушка: данные аэропорта обновлены",
+      airport: { id: airportId, ...dataToUpdate },
+    });
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "Аэропорт не найден" });
+    }
+    console.error("Ошибка PATCH /api/airports/:id:", err);
+    return res.status(500).json({ error: "Ошибка сервера при обновлении аэропорта" });
+  }
+});
 
 app.listen(PORT, () => {
   console.log(`Сервер запущен на http://localhost:${PORT}`);

@@ -14,14 +14,12 @@ function Login() {
     setEmail,
     setPassword,
   } = useAuth();
-  const { setIsAuth } = useContext(AuthContext);
+  const { setIsAuth, setUser } = useContext(AuthContext);
 
-  // Добавлено: отдельные поля и ошибка для формы входа
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
-  // Добавлено: вход через бэкенд с cookie (credentials: "include") и очисткой при закрытии сессии
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError("");
@@ -43,10 +41,9 @@ function Login() {
         return;
       }
 
-      sessionStorage.setItem(
-        "user",
-        JSON.stringify(data.user || { email: loginEmail, role: data.role })
-      );
+      const loggedUser = data.user || { email: loginEmail, role: data.role };
+      sessionStorage.setItem("user", JSON.stringify(loggedUser));
+      setUser(loggedUser);
       setIsAuth(true);
       toggleLoginBtn("/");
     } catch {
@@ -170,7 +167,7 @@ function Login() {
         )}
         <div className="relative flex flex-col justify-end w-80 h-110 rounded-lg overflow-hidden shadow-2xl m-4 after:content-[''] after:absolute after:inset-0 after:bg-gradient-to-t after:from-black/90 after:via-black/30 after:to-transparent rotate-2">
           <img
-            className="absolute inset-0 w-full h-full object-cover  "
+            className="absolute inset-0 w-full h-full object-cover"
             src={registration}
             alt="Login"
           />
@@ -187,4 +184,5 @@ function Login() {
     </div>
   );
 }
+
 export default Login;

@@ -1,9 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+const getInitialUser = () => {
+  try {
+    const raw = sessionStorage.getItem("user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const useAuth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const toggleLoginBtn = useNavigate();
+  const [user, setUser] = useState(getInitialUser);
   const [infPas, setInfPass] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,26 +43,27 @@ export const useAuth = () => {
         return;
       }
 
-      sessionStorage.setItem(
-        "user",
-        JSON.stringify(data.user || { email: loginEmail, role: data.role })
-      );
-      setIsAuth(true);
-      navigate("/");
+      const loggedUser = data.user || { email: loginEmail, role: data.role };
+      sessionStorage.setItem("user", JSON.stringify(loggedUser));
+      setUser(loggedUser);
+      setIsLogin(true);
+      toggleLoginBtn("/");
     } catch (error) {
       setErrorMsg("Ошибка сети при входе");
     }
   };
 
-  const handleRegister = async () => {
+  const handleRegister = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
     const nameParts = infPas.trim().split(/\s+/);
     const userData = {
       lastName: nameParts[0] || "",
       firstName: nameParts[1] || "",
       patronymic: nameParts[2] || "",
-      email: email,
-      password: password,
+      email,
+      password,
     };
+
     try {
       const response = await fetch("http://localhost:5000/api/users", {
         method: "POST",
@@ -80,6 +91,7 @@ export const useAuth = () => {
   };
 
   return {
+    user,
     isLogin,
     setIsLogin,
     toggleLoginBtn,
@@ -88,12 +100,11 @@ export const useAuth = () => {
     setInfPass,
     setEmail,
     setPassword,
-
     loginEmail,
     setLoginEmail,
     loginPassword,
     setLoginPassword,
     errorMsg,
-    handleLogin
+    handleLogin,
   };
 };
