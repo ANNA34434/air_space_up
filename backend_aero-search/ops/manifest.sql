@@ -1,4 +1,3 @@
--- По одной детерминированной строке на каждую таблицу и последовательность.
 SELECT format(
   'SELECT %L, count(*), md5(coalesce(string_agg(to_jsonb(t)::text, chr(10) ORDER BY to_jsonb(t)::text COLLATE "C"),'''')) FROM %I.%I t',
   tablename,schemaname,tablename)

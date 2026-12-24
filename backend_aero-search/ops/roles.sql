@@ -1,4 +1,3 @@
--- Запускает владелец БД через psql. Пароли задаются отдельно через \password.
 CREATE ROLE aero_web LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
 CREATE ROLE aero_backup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
